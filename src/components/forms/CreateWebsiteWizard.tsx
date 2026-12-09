@@ -10,8 +10,11 @@ import {
 } from "@/components/dashboard/project-store";
 import {
   getCategoryLabel,
+  type BusinessCategory,
   type BusinessInfo,
+  type CategorySource,
   type Theme,
+  type ThemeId,
   type WebsiteContent,
 } from "@/components/dashboard/types";
 import { BusinessDetailsForm } from "@/components/forms/BusinessDetailsForm";
@@ -39,13 +42,17 @@ export function CreateWebsiteWizard() {
         }
       : null
   );
+  const [resolvedCategory, setResolvedCategory] = useState<BusinessCategory>(
+    matchedTheme?.category ?? "restaurant"
+  );
+  const [categorySource, setCategorySource] = useState<CategorySource>("user");
   const [generatedContent, setGeneratedContent] =
     useState<WebsiteContent | null>(null);
   const [generationSource, setGenerationSource] = useState<"api" | "mock">(
     "mock"
   );
-  const [selectedThemeId, setSelectedThemeId] = useState<string>(
-    matchedTheme?.id ?? "restaurant-bistro-noir"
+  const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>(
+    matchedTheme?.id ?? "restaurant-bistro"
   );
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -55,12 +62,14 @@ export function CreateWebsiteWizard() {
     try {
       const result = await generateWebsiteContent(info);
       setBusinessInfo(info);
+      setResolvedCategory(result.category);
+      setCategorySource(result.categorySource);
       setGeneratedContent(result.content);
       setGenerationSource(result.source);
 
-      const categoryThemes = getThemesByCategory(info.category);
+      const categoryThemes = getThemesByCategory(result.category);
       const keepRequested =
-        matchedTheme && matchedTheme.category === info.category;
+        matchedTheme && matchedTheme.category === result.category;
       if (keepRequested && matchedTheme) {
         setSelectedThemeId(matchedTheme.id);
       } else if (categoryThemes[0]) {
@@ -83,9 +92,10 @@ export function CreateWebsiteWizard() {
       const project = createNewProjectFromGeneration(
         businessInfo,
         generatedContent,
+        resolvedCategory,
         selectedThemeId
       );
-      const { project: saved } = await saveProject(project);
+      const { project: saved } = await saveProject(project, { isNew: true });
       router.push(`/preview?projectId=${encodeURIComponent(saved.id)}`);
     } finally {
       setIsSaving(false);
@@ -157,7 +167,8 @@ export function CreateWebsiteWizard() {
                         {generationSource === "api" ? "Live AI" : "Mock AI"})
                       </span>
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                        Category: {getCategoryLabel(businessInfo.category)}
+                        Category: {getCategoryLabel(resolvedCategory)} (
+                        {categorySource === "ai" ? "AI Detected" : "Selected"})
                       </span>
                     </div>
                     <h2 className="mt-2 text-lg font-bold text-slate-900">
@@ -180,7 +191,7 @@ export function CreateWebsiteWizard() {
                 <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="rounded-xl bg-slate-50 p-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Generated Hero
+                      Generated Hero · CTA: {generatedContent.ctaText}
                     </p>
                     <p className="mt-1 text-sm font-bold text-slate-900">
                       {generatedContent.heroTitle}
@@ -216,7 +227,7 @@ export function CreateWebsiteWizard() {
                 <ThemeGallery
                   selectedThemeId={selectedThemeId}
                   onSelectTheme={handleSelectTheme}
-                  recommendedCategory={businessInfo.category}
+                  recommendedCategory={resolvedCategory}
                   previewBusinessName={generatedContent.businessName}
                   previewTagline={generatedContent.tagline}
                 />

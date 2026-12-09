@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { detectBusinessCategoryMock } from "@/components/dashboard/project-store";
 import {
-  BUSINESS_CATEGORIES,
+  CATEGORY_META_LIST,
   type BusinessCategory,
   type BusinessInfo,
 } from "@/components/dashboard/types";
@@ -73,8 +73,8 @@ export function BusinessDetailsForm({
   const [businessName, setBusinessName] = useState(
     initialValue?.businessName ?? ""
   );
-  const [category, setCategory] = useState<BusinessCategory>(
-    initialValue?.category ?? "restaurant"
+  const [category, setCategory] = useState<BusinessCategory | undefined>(
+    initialValue?.category
   );
   const [description, setDescription] = useState(
     initialValue?.description ?? ""
@@ -97,8 +97,8 @@ export function BusinessDetailsForm({
   }>({});
 
   const activeCategoryMeta =
-    BUSINESS_CATEGORIES.find((item) => item.value === category) ??
-    BUSINESS_CATEGORIES[0];
+    CATEGORY_META_LIST.find((item) => item.value === category) ??
+    CATEGORY_META_LIST[0];
 
   const handleLoadPreset = (presetCategory: BusinessCategory) => {
     const preset = SAMPLE_PRESETS[presetCategory];
@@ -124,7 +124,7 @@ export function BusinessDetailsForm({
     const detected = detectBusinessCategoryMock(businessName, description);
     setCategory(detected);
     const label =
-      BUSINESS_CATEGORIES.find((item) => item.value === detected)?.shortLabel ??
+      CATEGORY_META_LIST.find((item) => item.value === detected)?.shortLabel ??
       detected;
     setDetectedMessage(`AI suggestion: ${label} (you can change this anytime).`);
   };
@@ -182,9 +182,9 @@ export function BusinessDetailsForm({
     if (!businessName.trim()) {
       nextErrors.businessName = "Business name is required.";
     }
-    if (description.trim().length < 15) {
+    if (description.trim().length < 10) {
       nextErrors.description =
-        "Please write at least 15 characters describing your business.";
+        "Please write at least 10 characters describing your business.";
     }
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       nextErrors.email = "Please enter a valid email address.";
@@ -198,13 +198,13 @@ export function BusinessDetailsForm({
     setErrors({});
     onSubmit({
       businessName: businessName.trim(),
-      category,
+      ...(category ? { category } : {}),
       description: description.trim(),
       phone: phone.trim() || undefined,
       email: email.trim() || undefined,
       address: address.trim() || undefined,
-      services: services.length > 0 ? services : undefined,
-      images: images.length > 0 ? images : undefined,
+      services: services.length > 0 ? services.slice(0, 20) : undefined,
+      images: images.length > 0 ? images.slice(0, 12) : undefined,
     });
   };
 
@@ -225,7 +225,7 @@ export function BusinessDetailsForm({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {BUSINESS_CATEGORIES.map((item) => (
+          {CATEGORY_META_LIST.map((item) => (
             <button
               key={item.value}
               type="button"
@@ -301,15 +301,35 @@ export function BusinessDetailsForm({
 
       {/* Category Selection */}
       <div>
-        <span className="block text-sm font-semibold text-slate-900">
-          Business Category <span className="text-red-500">*</span>
-        </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="block text-sm font-semibold text-slate-900">
+            Business Category (Optional)
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setCategory(undefined);
+              setDetectedMessage(
+                "AI will automatically detect your category when generating content."
+              );
+            }}
+            className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+              category === undefined
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {category === undefined
+              ? "✓ AI Auto-Detect Active"
+              : "Let AI Auto-Detect"}
+          </button>
+        </div>
         <p className="mt-0.5 text-xs text-slate-500">
-          Choose the category that best represents your business (you remain in
-          full control of theme selection).
+          Pick a category explicitly or leave it on AI Auto-Detect (you remain
+          in full control of theme selection).
         </p>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {BUSINESS_CATEGORIES.map((item) => {
+          {CATEGORY_META_LIST.map((item) => {
             const active = category === item.value;
             return (
               <button

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   getCategoryLabel,
+  type BusinessCategory,
   type WebsiteProject,
 } from "@/components/dashboard/types";
 import {
@@ -16,7 +17,7 @@ interface ProjectCardProps {
   onDelete: (id: string) => void;
 }
 
-const CATEGORY_BADGE_STYLES = {
+const CATEGORY_BADGE_STYLES: Record<BusinessCategory, string> = {
   restaurant: "border-amber-200 bg-amber-50 text-amber-800",
   healthcare: "border-sky-200 bg-sky-50 text-sky-800",
   agency: "border-indigo-200 bg-indigo-50 text-indigo-800",
@@ -34,6 +35,8 @@ function formatDate(iso: string): string {
 
 export function ProjectCard({ project, onDelete }: ProjectCardProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const category: BusinessCategory =
+    project.businessCategory ?? project.businessInfo.category ?? "agency";
   const theme = getThemeById(project.selectedThemeId);
   const tokens = getThemeTokens(theme.id);
 
@@ -58,15 +61,17 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
               {theme.name}
             </span>
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${CATEGORY_BADGE_STYLES[project.businessInfo.category]}`}
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${CATEGORY_BADGE_STYLES[category]}`}
             >
-              {getCategoryLabel(project.businessInfo.category)}
+              {getCategoryLabel(category)}
             </span>
           </div>
 
           <div className="mt-4">
-            <p className={`truncate text-base font-bold ${tokens.palette.heroText}`}>
-              {project.websiteContent.businessName}
+            <p
+              className={`truncate text-base font-bold ${tokens.palette.heroText}`}
+            >
+              {project.websiteContent.businessName || project.projectName}
             </p>
             <p
               className={`mt-1 line-clamp-2 text-xs leading-relaxed ${tokens.palette.heroSubtext}`}
@@ -84,6 +89,15 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
           <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span className="rounded-md bg-slate-100 px-2 py-1 font-medium text-slate-700">
               {project.websiteContent.services.length} Services
+            </span>
+            <span
+              className={`rounded-md px-2 py-1 font-medium capitalize ${
+                project.status === "published"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {project.status}
             </span>
             <span>Updated {formatDate(project.updatedAt)}</span>
           </div>

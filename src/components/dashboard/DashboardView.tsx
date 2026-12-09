@@ -2,20 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AppNavbar } from "@/components/dashboard/AppNavbar";
 import { ProjectCard } from "@/components/dashboard/ProjectCard";
 import {
   buildMockWebsiteContent,
-  deleteLocalProject,
+  deleteProject,
   getProjectsSnapshot,
   getServerProjectsSnapshot,
   SAMPLE_PROJECTS,
   subscribeToProjects,
+  syncProjectsFromApi,
   upsertLocalProject,
 } from "@/components/dashboard/project-store";
 import {
-  BUSINESS_CATEGORIES,
+  CATEGORY_META_LIST,
   type BusinessCategory,
   type Theme,
 } from "@/components/dashboard/types";
@@ -44,14 +45,20 @@ export function DashboardView() {
     BusinessCategory | "all"
   >("all");
 
+  useEffect(() => {
+    void syncProjectsFromApi();
+  }, []);
+
   const filteredProjects = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return projects.filter((project) => {
+      const projectCategory =
+        project.businessCategory ?? project.businessInfo.category ?? "agency";
       const matchesCategory =
-        selectedCategory === "all" ||
-        project.businessInfo.category === selectedCategory;
+        selectedCategory === "all" || projectCategory === selectedCategory;
       const matchesSearch =
         !query ||
+        project.projectName.toLowerCase().includes(query) ||
         project.businessInfo.businessName.toLowerCase().includes(query) ||
         project.websiteContent.tagline.toLowerCase().includes(query) ||
         project.businessInfo.description.toLowerCase().includes(query);
@@ -60,7 +67,7 @@ export function DashboardView() {
   }, [projects, searchQuery, selectedCategory]);
 
   const handleDelete = (id: string) => {
-    deleteLocalProject(id);
+    void deleteProject(id);
   };
 
   const handleRestoreSamples = () => {
@@ -71,12 +78,15 @@ export function DashboardView() {
 
   const categoryCounts = useMemo(() => {
     return {
-      restaurant: projects.filter((p) => p.businessInfo.category === "restaurant")
-        .length,
-      healthcare: projects.filter((p) => p.businessInfo.category === "healthcare")
-        .length,
-      agency: projects.filter((p) => p.businessInfo.category === "agency")
-        .length,
+      restaurant: projects.filter(
+        (p) => (p.businessCategory ?? p.businessInfo.category) === "restaurant"
+      ).length,
+      healthcare: projects.filter(
+        (p) => (p.businessCategory ?? p.businessInfo.category) === "healthcare"
+      ).length,
+      agency: projects.filter(
+        (p) => (p.businessCategory ?? p.businessInfo.category) === "agency"
+      ).length,
     };
   }, [projects]);
 
@@ -141,7 +151,7 @@ export function DashboardView() {
                 MVP Categories
               </p>
               <p className="mt-1 text-2xl font-bold text-slate-900">
-                {BUSINESS_CATEGORIES.length}
+                {CATEGORY_META_LIST.length}
               </p>
             </div>
             <div className="rounded-xl bg-slate-50 p-4">
@@ -214,7 +224,7 @@ export function DashboardView() {
                   >
                     All Projects ({hydrated ? projects.length : 0})
                   </button>
-                  {BUSINESS_CATEGORIES.map((category) => (
+                  {CATEGORY_META_LIST.map((category) => (
                     <button
                       key={category.value}
                       type="button"
@@ -353,16 +363,21 @@ export function DashboardView() {
                 <WebsitePreviewCanvas
                   content={
                     SAMPLE_PROJECTS.find(
-                      (p) => p.businessInfo.category === previewTheme.category
+                      (p) =>
+                        (p.businessCategory ?? p.businessInfo.category) ===
+                        previewTheme.category
                     )?.websiteContent ??
-                    buildMockWebsiteContent({
-                      businessName: "Demo Business",
-                      category: previewTheme.category,
-                      description:
-                        "Sample preview demonstrating how your structured business content maps cleanly into this theme.",
-                    })
+                    buildMockWebsiteContent(
+                      {
+                        businessName: "Demo Business",
+                        category: previewTheme.category,
+                        description:
+                          "Sample preview demonstrating how your structured business content maps cleanly into this theme.",
+                      },
+                      previewTheme.category
+                    )
                   }
-                  theme={previewTheme}
+                  themeId={previewTheme.id}
                   device="desktop"
                 />
               </div>

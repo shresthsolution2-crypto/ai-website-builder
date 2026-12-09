@@ -9,6 +9,7 @@ import {
   loadProjectById,
   SAMPLE_PROJECTS,
   saveProject,
+  syncProjectsFromApi,
 } from "@/components/dashboard/project-store";
 import type {
   Theme,
@@ -47,6 +48,7 @@ export function WebsiteEditorWorkspace() {
   const [mobileView, setMobileView] = useState<"editor" | "preview">("editor");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [resetRevision, setResetRevision] = useState(0);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,7 +56,8 @@ export function WebsiteEditorWorkspace() {
 
     async function hydrate() {
       setIsLoading(true);
-      const localList = listProjects();
+      const synced = await syncProjectsFromApi();
+      const localList = synced.projects;
       const targetId =
         requestedProjectId || localList[0]?.id || SAMPLE_PROJECTS[0].id;
 
@@ -85,9 +88,7 @@ export function WebsiteEditorWorkspace() {
   }, [savedSnapshot, draftProject]);
 
   const activeTheme = useMemo(() => {
-    return getThemeById(
-      draftProject?.selectedThemeId ?? "restaurant-bistro-noir"
-    );
+    return getThemeById(draftProject?.selectedThemeId);
   }, [draftProject?.selectedThemeId]);
 
   const handleContentChange = (nextContent: WebsiteContent) => {
@@ -95,6 +96,7 @@ export function WebsiteEditorWorkspace() {
     setSaveMessage(null);
     setDraftProject({
       ...draftProject,
+      projectName: nextContent.businessName.trim() || draftProject.projectName,
       websiteContent: nextContent,
     });
   };
@@ -112,6 +114,7 @@ export function WebsiteEditorWorkspace() {
   const handleReset = () => {
     if (!savedSnapshot) return;
     setDraftProject(savedSnapshot);
+    setResetRevision((prev) => prev + 1);
     setSaveMessage("Reverted unsaved changes.");
   };
 
@@ -333,6 +336,7 @@ export function WebsiteEditorWorkspace() {
                   <div className="p-4 sm:p-5 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto">
                     {activePanel === "content" ? (
                       <ContentEditorPanel
+                        key={`${draftProject.id}-${resetRevision}`}
                         content={draftProject.websiteContent}
                         onChange={handleContentChange}
                         onReset={handleReset}
@@ -341,9 +345,12 @@ export function WebsiteEditorWorkspace() {
                     ) : (
                       <ThemeGallery
                         compact
-                        selectedThemeId={draftProject.selectedThemeId}
+                        selectedThemeId={activeTheme.id}
                         onSelectTheme={handleThemeSelect}
-                        recommendedCategory={draftProject.businessInfo.category}
+                        recommendedCategory={
+                          draftProject.businessCategory ??
+                          draftProject.businessInfo.category
+                        }
                         previewBusinessName={
                           draftProject.websiteContent.businessName
                         }
@@ -376,9 +383,8 @@ export function WebsiteEditorWorkspace() {
               </div>
 
               <WebsitePreviewCanvas
+                themeId={activeTheme.id}
                 content={draftProject.websiteContent}
-                theme={activeTheme}
-                images={draftProject.businessInfo.images}
                 device={device}
               />
             </section>

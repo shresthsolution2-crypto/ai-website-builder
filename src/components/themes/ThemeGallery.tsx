@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  BUSINESS_CATEGORIES,
+  CATEGORY_META_LIST,
   getCategoryLabel,
   type BusinessCategory,
   type Theme,
+  type ThemeId,
 } from "@/components/dashboard/types";
 import {
   fetchThemes,
@@ -14,7 +15,7 @@ import {
 } from "@/components/themes/theme-catalog";
 
 interface ThemeGalleryProps {
-  selectedThemeId: string;
+  selectedThemeId: ThemeId | string;
   onSelectTheme: (theme: Theme) => void;
   recommendedCategory?: BusinessCategory;
   previewBusinessName?: string;
@@ -98,7 +99,7 @@ export function ThemeGallery({
         >
           All ({themes.length})
         </button>
-        {BUSINESS_CATEGORIES.map((category) => {
+        {CATEGORY_META_LIST.map((category) => {
           const isRecommended = recommendedCategory === category.value;
           return (
             <button

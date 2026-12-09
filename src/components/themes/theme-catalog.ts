@@ -1,8 +1,19 @@
-import type { BusinessCategory, Theme } from "@/components/dashboard/types";
+import {
+  THEME_IDS,
+  type BusinessCategory,
+  type ThemeId,
+  type ThemeMetadata,
+} from "@/types/website";
 
 export interface ThemeVisualTokens {
-  id: string;
-  layoutVariant: "editorial" | "modern" | "clinical" | "warm" | "bold" | "minimal";
+  id: ThemeId;
+  layoutVariant:
+    | "editorial"
+    | "modern"
+    | "clinical"
+    | "warm"
+    | "bold"
+    | "minimal";
   badgeText: string;
   palette: {
     pageBg: string;
@@ -25,17 +36,17 @@ export interface ThemeVisualTokens {
   swatchColors: [string, string, string];
 }
 
-export const MOCK_THEMES: Theme[] = [
+export const MOCK_THEMES: ThemeMetadata[] = [
   // Restaurant (2 themes)
   {
-    id: "restaurant-bistro-noir",
+    id: "restaurant-bistro",
     name: "Bistro Noir",
     category: "restaurant",
     description:
       "Warm charcoal and amber editorial layout crafted for upscale dining, wine bars, and chef-led kitchens.",
   },
   {
-    id: "restaurant-sunlit-terrace",
+    id: "restaurant-modern",
     name: "Sunlit Terrace",
     category: "restaurant",
     description:
@@ -43,14 +54,14 @@ export const MOCK_THEMES: Theme[] = [
   },
   // Healthcare (2 themes)
   {
-    id: "healthcare-serene-clinic",
+    id: "healthcare-clinic",
     name: "Serene Clinic",
     category: "healthcare",
     description:
       "Calm clinical blue and crisp white structure engineered to build immediate patient trust and clarity.",
   },
   {
-    id: "healthcare-vital-care",
+    id: "healthcare-wellness",
     name: "Vital Care",
     category: "healthcare",
     description:
@@ -58,14 +69,14 @@ export const MOCK_THEMES: Theme[] = [
   },
   // Digital Agency (2 themes)
   {
-    id: "agency-studio-grid",
+    id: "agency-studio",
     name: "Studio Grid",
     category: "agency",
     description:
       "High-contrast obsidian and electric indigo layout built for modern product, design, and software studios.",
   },
   {
-    id: "agency-clarity-lab",
+    id: "agency-minimal",
     name: "Clarity Lab",
     category: "agency",
     description:
@@ -73,9 +84,9 @@ export const MOCK_THEMES: Theme[] = [
   },
 ];
 
-export const THEME_VISUAL_TOKENS: Record<string, ThemeVisualTokens> = {
-  "restaurant-bistro-noir": {
-    id: "restaurant-bistro-noir",
+export const THEME_VISUAL_TOKENS: Record<ThemeId, ThemeVisualTokens> = {
+  "restaurant-bistro": {
+    id: "restaurant-bistro",
     layoutVariant: "editorial",
     badgeText: "Editorial Dining",
     fontStyle: "serif",
@@ -98,8 +109,8 @@ export const THEME_VISUAL_TOKENS: Record<string, ThemeVisualTokens> = {
       footerText: "text-stone-400",
     },
   },
-  "restaurant-sunlit-terrace": {
-    id: "restaurant-sunlit-terrace",
+  "restaurant-modern": {
+    id: "restaurant-modern",
     layoutVariant: "warm",
     badgeText: "Warm Hospitality",
     fontStyle: "serif",
@@ -122,8 +133,8 @@ export const THEME_VISUAL_TOKENS: Record<string, ThemeVisualTokens> = {
       footerText: "text-stone-300",
     },
   },
-  "healthcare-serene-clinic": {
-    id: "healthcare-serene-clinic",
+  "healthcare-clinic": {
+    id: "healthcare-clinic",
     layoutVariant: "clinical",
     badgeText: "Trusted Medical",
     fontStyle: "sans",
@@ -146,8 +157,8 @@ export const THEME_VISUAL_TOKENS: Record<string, ThemeVisualTokens> = {
       footerText: "text-slate-300",
     },
   },
-  "healthcare-vital-care": {
-    id: "healthcare-vital-care",
+  "healthcare-wellness": {
+    id: "healthcare-wellness",
     layoutVariant: "minimal",
     badgeText: "Holistic Wellness",
     fontStyle: "sans",
@@ -170,8 +181,8 @@ export const THEME_VISUAL_TOKENS: Record<string, ThemeVisualTokens> = {
       footerText: "text-teal-100",
     },
   },
-  "agency-studio-grid": {
-    id: "agency-studio-grid",
+  "agency-studio": {
+    id: "agency-studio",
     layoutVariant: "bold",
     badgeText: "Bold Digital",
     fontStyle: "mono-accent",
@@ -194,8 +205,8 @@ export const THEME_VISUAL_TOKENS: Record<string, ThemeVisualTokens> = {
       footerText: "text-zinc-400",
     },
   },
-  "agency-clarity-lab": {
-    id: "agency-clarity-lab",
+  "agency-minimal": {
+    id: "agency-minimal",
     layoutVariant: "modern",
     badgeText: "Swiss Minimal",
     fontStyle: "sans",
@@ -220,40 +231,60 @@ export const THEME_VISUAL_TOKENS: Record<string, ThemeVisualTokens> = {
   },
 };
 
-export function getThemeById(themeId: string): Theme {
-  return (
-    MOCK_THEMES.find((theme) => theme.id === themeId) ?? MOCK_THEMES[0]
-  );
+export function isValidThemeId(value: string | null | undefined): value is ThemeId {
+  return Boolean(value && (THEME_IDS as readonly string[]).includes(value));
 }
 
-export function getThemesByCategory(category: BusinessCategory): Theme[] {
+export function getThemeById(
+  themeId: ThemeId | string | null | undefined
+): ThemeMetadata {
+  if (isValidThemeId(themeId)) {
+    const found = MOCK_THEMES.find((theme) => theme.id === themeId);
+    if (found) return found;
+  }
+  return MOCK_THEMES[0];
+}
+
+export function getThemesByCategory(
+  category: BusinessCategory
+): ThemeMetadata[] {
   return MOCK_THEMES.filter((theme) => theme.category === category);
 }
 
-export function getThemeTokens(themeId: string): ThemeVisualTokens {
-  return (
-    THEME_VISUAL_TOKENS[themeId] ??
-    THEME_VISUAL_TOKENS[MOCK_THEMES[0].id]
-  );
+export function getThemeTokens(
+  themeId: ThemeId | string | null | undefined
+): ThemeVisualTokens {
+  if (isValidThemeId(themeId)) {
+    return THEME_VISUAL_TOKENS[themeId];
+  }
+  return THEME_VISUAL_TOKENS[MOCK_THEMES[0].id];
 }
 
-export async function fetchThemes(): Promise<{
-  themes: Theme[];
+export async function fetchThemes(category?: BusinessCategory): Promise<{
+  themes: ThemeMetadata[];
   source: "api" | "mock";
 }> {
+  const endpoint = category
+    ? `/api/themes?category=${encodeURIComponent(category)}`
+    : "/api/themes";
+
   try {
-    const response = await fetch("/api/themes", {
+    const response = await fetch(endpoint, {
       method: "GET",
       headers: { Accept: "application/json" },
     });
     if (response.ok) {
-      const data = (await response.json()) as unknown;
-      if (Array.isArray(data) && data.length > 0) {
-        return { themes: data as Theme[], source: "api" };
+      const data = (await response.json()) as { themes?: ThemeMetadata[] };
+      if (data && Array.isArray(data.themes) && data.themes.length > 0) {
+        return { themes: data.themes, source: "api" };
       }
     }
   } catch {
-    // Fallback to mock catalog when backend route is not yet wired
+    // Fallback to mock catalog when backend route is unavailable
   }
-  return { themes: MOCK_THEMES, source: "mock" };
+
+  return {
+    themes: category ? getThemesByCategory(category) : MOCK_THEMES,
+    source: "mock",
+  };
 }

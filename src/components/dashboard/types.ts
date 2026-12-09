@@ -1,49 +1,30 @@
-export type BusinessCategory = "restaurant" | "healthcare" | "agency";
+import type { BusinessCategory } from "@/types/website";
 
-export interface BusinessInfo {
-  businessName: string;
-  category: BusinessCategory;
-  description: string;
-  phone?: string;
-  email?: string;
-  address?: string;
-  services?: string[];
-  images?: string[];
-}
+export type {
+  ApiErrorCode,
+  ApiErrorResponse,
+  BusinessCategory,
+  BusinessInfo,
+  CategorySource,
+  CreateProjectInput,
+  GenerateContentRequest,
+  GenerateContentResponse,
+  ProjectStatus,
+  Theme,
+  ThemeId,
+  ThemeMetadata,
+  UpdateProjectInput,
+  WebsiteContact,
+  WebsiteContent,
+  WebsiteMedia,
+  WebsiteProject,
+  WebsiteServiceItem,
+} from "@/types/website";
 
-export interface WebsiteContent {
-  businessName: string;
-  tagline: string;
-  heroTitle: string;
-  heroDescription: string;
-  about: string;
-  services: {
-    title: string;
-    description: string;
-  }[];
-  contact: {
-    phone?: string;
-    email?: string;
-    address?: string;
-  };
-}
-
-export interface Theme {
-  id: string;
-  name: string;
-  category: BusinessCategory;
-  description: string;
-  previewImage?: string;
-}
-
-export interface WebsiteProject {
-  id: string;
-  businessInfo: BusinessInfo;
-  websiteContent: WebsiteContent;
-  selectedThemeId: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type {
+  ThemeComponentProps,
+  WebsiteRendererProps,
+} from "@/types/renderer";
 
 export interface CategoryMeta {
   value: BusinessCategory;
@@ -53,7 +34,7 @@ export interface CategoryMeta {
   sampleServices: string[];
 }
 
-export const BUSINESS_CATEGORIES: CategoryMeta[] = [
+export const CATEGORY_META_LIST: CategoryMeta[] = [
   {
     value: "restaurant",
     label: "Restaurant & Culinary",
@@ -70,7 +51,8 @@ export const BUSINESS_CATEGORIES: CategoryMeta[] = [
     value: "healthcare",
     label: "Healthcare & Clinic",
     shortLabel: "Healthcare",
-    description: "Medical clinics, dental practices, wellness centers, and specialists.",
+    description:
+      "Medical clinics, dental practices, wellness centers, and specialists.",
     sampleServices: [
       "Comprehensive Health Checkups",
       "Same-Day Urgent Care",
@@ -82,7 +64,8 @@ export const BUSINESS_CATEGORIES: CategoryMeta[] = [
     value: "agency",
     label: "Digital Agency & Studio",
     shortLabel: "Digital Agency",
-    description: "Design studios, software agencies, marketing teams, and consultancies.",
+    description:
+      "Design studios, software agencies, marketing teams, and consultancies.",
     sampleServices: [
       "Brand Strategy & Identity",
       "Web & Product Design",
@@ -94,7 +77,7 @@ export const BUSINESS_CATEGORIES: CategoryMeta[] = [
 
 export function getCategoryLabel(category: BusinessCategory): string {
   return (
-    BUSINESS_CATEGORIES.find((item) => item.value === category)?.shortLabel ??
+    CATEGORY_META_LIST.find((item) => item.value === category)?.shortLabel ??
     category
   );
 }

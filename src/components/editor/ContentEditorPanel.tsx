@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { WebsiteContent } from "@/components/dashboard/types";
 
 interface ContentEditorPanelProps {
@@ -9,12 +10,27 @@ interface ContentEditorPanelProps {
   hasUnsavedChanges: boolean;
 }
 
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function ContentEditorPanel({
   content,
   onChange,
   onReset,
   hasUnsavedChanges,
 }: ContentEditorPanelProps) {
+  const [heroImageInput, setHeroImageInput] = useState(
+    content.media.heroImage ?? ""
+  );
+  const [galleryUrlInput, setGalleryUrlInput] = useState("");
+  const [mediaError, setMediaError] = useState<string | null>(null);
+
   const updateField = <K extends keyof WebsiteContent>(
     key: K,
     value: WebsiteContent[K]
@@ -50,6 +66,7 @@ export function ContentEditorPanel({
   };
 
   const handleAddService = () => {
+    if (content.services.length >= 12) return;
     updateField("services", [
       ...content.services,
       {
@@ -60,10 +77,62 @@ export function ContentEditorPanel({
   };
 
   const handleRemoveService = (index: number) => {
+    // Shared schema requires at least 1 service item
+    if (content.services.length <= 1) return;
     updateField(
       "services",
       content.services.filter((_, idx) => idx !== index)
     );
+  };
+
+  const handleHeroImageChange = (value: string) => {
+    setHeroImageInput(value);
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setMediaError(null);
+      updateField("media", {
+        ...content.media,
+        heroImage: undefined,
+      });
+      return;
+    }
+    if (!isValidHttpUrl(trimmed)) {
+      setMediaError("Hero image must be a valid http:// or https:// URL.");
+      return;
+    }
+    setMediaError(null);
+    updateField("media", {
+      ...content.media,
+      heroImage: trimmed,
+    });
+  };
+
+  const handleAddGalleryImage = () => {
+    const trimmed = galleryUrlInput.trim();
+    if (!trimmed) return;
+    if (!isValidHttpUrl(trimmed)) {
+      setMediaError("Gallery image must be a valid http:// or https:// URL.");
+      return;
+    }
+    if (content.media.galleryImages.length >= 12) {
+      setMediaError("Maximum 12 gallery images allowed.");
+      return;
+    }
+    if (!content.media.galleryImages.includes(trimmed)) {
+      updateField("media", {
+        ...content.media,
+        galleryImages: [...content.media.galleryImages, trimmed],
+      });
+    }
+    setGalleryUrlInput("");
+    setMediaError(null);
+  };
+
+  const handleRemoveGalleryImage = (index: number) => {
+    updateField("media", {
+      ...content.media,
+      galleryImages: content.media.galleryImages.filter((_, i) => i !== index),
+    });
   };
 
   return (
@@ -157,6 +226,24 @@ export function ContentEditorPanel({
             className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
+
+        <div>
+          <label
+            htmlFor="edit-ctaText"
+            className="block text-xs font-semibold text-slate-700"
+          >
+            Primary CTA Button Text
+          </label>
+          <input
+            id="edit-ctaText"
+            type="text"
+            maxLength={60}
+            value={content.ctaText}
+            onChange={(e) => updateField("ctaText", e.target.value)}
+            placeholder="e.g., Reserve a Table"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
       </div>
 
       {/* About */}
@@ -176,16 +263,17 @@ export function ContentEditorPanel({
         />
       </div>
 
-      {/* Services */}
+      {/* Services (min 1, max 12) */}
       <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
         <div className="flex items-center justify-between">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Services ({content.services.length})
+            Services ({content.services.length}/12)
           </p>
           <button
             type="button"
+            disabled={content.services.length >= 12}
             onClick={handleAddService}
-            className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800"
+            className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
           >
             + Add Service
           </button>
@@ -201,13 +289,19 @@ export function ContentEditorPanel({
                 <span className="text-[11px] font-semibold text-slate-500">
                   Service #{index + 1}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveService(index)}
-                  className="text-[11px] font-semibold text-red-600 hover:text-red-700"
-                >
-                  Remove
-                </button>
+                {content.services.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveService(index)}
+                    className="text-[11px] font-semibold text-red-600 hover:text-red-700"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <span className="text-[10px] font-medium text-slate-400">
+                    Min 1 required
+                  </span>
+                )}
               </div>
               <input
                 type="text"
@@ -229,6 +323,82 @@ export function ContentEditorPanel({
               />
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Media */}
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          Media URLs (Optional)
+        </p>
+
+        <div>
+          <label
+            htmlFor="edit-heroImage"
+            className="block text-xs font-semibold text-slate-700"
+          >
+            Hero Image URL
+          </label>
+          <input
+            id="edit-heroImage"
+            type="url"
+            value={heroImageInput}
+            onChange={(e) => handleHeroImageChange(e.target.value)}
+            placeholder="https://example.com/hero.jpg"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="edit-galleryImage"
+            className="block text-xs font-semibold text-slate-700"
+          >
+            Gallery Images ({content.media.galleryImages.length}/12)
+          </label>
+          <div className="mt-1 flex gap-2">
+            <input
+              id="edit-galleryImage"
+              type="url"
+              value={galleryUrlInput}
+              onChange={(e) => setGalleryUrlInput(e.target.value)}
+              placeholder="https://example.com/gallery.jpg"
+              className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleAddGalleryImage}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Add
+            </button>
+          </div>
+
+          {mediaError && (
+            <p className="mt-1 text-xs font-medium text-red-600">
+              {mediaError}
+            </p>
+          )}
+
+          {content.media.galleryImages.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {content.media.galleryImages.map((url, idx) => (
+                <li
+                  key={`${url}-${idx}`}
+                  className="flex items-center justify-between gap-2 rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-600"
+                >
+                  <span className="truncate">{url}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveGalleryImage(idx)}
+                    className="shrink-0 font-semibold text-red-600 hover:text-red-700"
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
